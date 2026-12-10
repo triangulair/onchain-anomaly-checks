@@ -12,7 +12,7 @@ ERC20_TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a
 DEFAULT_RPC_PRIMARY, DEFAULT_RPC_SECONDARY = "https://ethereum-rpc.publicnode.com", "https://eth.drpc.org"
 DEFAULT_KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
 ETH_USDC, ETH_DAI = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "0x6b175474e89094c44da98b954eedeac495271d0f"
-UNIV3_USDC_WETH_POOL, SENTINEL_QUIET_ADDR = "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640", "0x000000000000000000000000000000000000dead"
+UNIV3_USDC_WETH_POOL = "0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640"
 MAX_HTTP_BYTES = 8 * 1024 * 1024
 NET_ERRORS = (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError, RuntimeError, ValueError, TypeError)
 TOPIC_ADDR_RE, CVE_RE, INLINE_TX_RE = re.compile(r"^0x0{24}([0-9a-fA-F]{40})$"), re.compile(r"\b(CVE-\d{4}-\d{4,})\b", re.I), re.compile(r"\b(0x[0-9a-fA-F]{64})\b")
@@ -102,7 +102,7 @@ def eval_r1_deposit_proofs(conn: sqlite3.Connection, claims: list[dict[str, Any]
             if existing[:6] != (chain, tx_h, exp_asset, exp_to, str(exp_raw), min_conf):
                 results.append({"claim_id": cid, "tx_hash": tx_h, "verdict": "REJECT_CLAIM_CONFLICT", "reason": "claim_id reused with altered fields"})
                 continue
-            if existing[6] not in ("UNREAD_RPC", "HOLD_UNCONFIRMED"):
+            if existing[6] not in ("UNREAD_RPC", "HOLD_UNCONFIRMED", "REJECT_TX_NOT_FOUND"):
                 results.append({"claim_id": cid, "tx_hash": tx_h, "verdict": existing[6], "reason": existing[7]})
                 continue
         prior = conn.execute("SELECT claim_id FROM deposit_claims WHERE chain=? AND tx_hash=? AND claim_id!=? AND verdict IN ('VERIFIED', 'HOLD_UNCONFIRMED') LIMIT 1", (chain, tx_h, cid)).fetchone()
@@ -156,8 +156,9 @@ def eval_r3_rpc_state(conn: sqlite3.Connection, probes: list[dict[str, Any]], ma
         else:
             blk = int(p["block_number"])
             lag = (ref_blk - blk) if ref_blk is not None else 0
+            lag_note = f"lag={lag}" if len(valid_blocks) >= 2 else "single healthy peer, lag unverified"
             state = "STALE_RPC" if lag > max_lag else ("NO_MOVEMENT_VERIFIED" if obs == 0 else "VERIFIED_ACTIVE")
-            detail = f"lag={lag} blocks > max_lag={max_lag}" if lag > max_lag else f"synced block={blk} (lag={lag}), transfers={obs}"
+            detail = f"lag={lag} blocks > max_lag={max_lag}" if lag > max_lag else f"block={blk} ({lag_note}), transfers={obs}"
         conn.execute("INSERT INTO rpc_read_audit (probe_id, chain, endpoint, block_number, reference_block, lag_blocks, read_state, detail) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (pid, chain, ep, blk, ref_blk, lag, state, detail))
         out.append({"probe_id": pid, "block": blk, "lag": lag, "read_state": state, "detail": detail})
     conn.commit()
@@ -189,11 +190,10 @@ def eval_r4_alert_triage(conn: sqlite3.Connection, items: list[dict[str, Any]], 
 
 def build_live_dataset(rpc_primary: str, rpc_secondary: str, kev_url: str) -> dict[str, Any]:
     probes: list[dict[str, Any]] = []
-    quiet_topic = "0x" + SENTINEL_QUIET_ADDR[2:].rjust(64, "0")
     for pid, ep in (("eth-publicnode", rpc_primary), ("eth-drpc", rpc_secondary)):
         try:
             blk = parse_uint(rpc_call(ep, "eth_blockNumber", []))
-            q_logs = rpc_call(ep, "eth_getLogs", [{"fromBlock": hex(blk), "toBlock": hex(blk), "address": ETH_USDC, "topics": [ERC20_TRANSFER_TOPIC, quiet_topic]}])
+            q_logs = rpc_call(ep, "eth_getLogs", [{"fromBlock": hex(blk), "toBlock": hex(blk), "address": ETH_USDC, "topics": [ERC20_TRANSFER_TOPIC]}])
             if not isinstance(q_logs, list): raise ValueError("eth_getLogs did not return a list")
             probes.append({"probe_id": pid, "chain": "ethereum", "endpoint": ep, "ok": True, "block_number": blk, "observed_transfers": len(q_logs)})
         except NET_ERRORS as exc:

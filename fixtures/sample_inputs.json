@@ -21,7 +21,8 @@
     ],
     "candidates": [
       {"tx_hash": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0004", "log_index": 0, "block_number": 26599985, "recipient": "0x2222222222222222222222222222222222222222", "amount_raw": "1400000000"},
-      {"tx_hash": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0005", "log_index": 0, "block_number": 26599990, "recipient": "0x4444444444444444444444444444444444444444", "amount_raw": "12500000000"}
+      {"tx_hash": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0005", "log_index": 0, "block_number": 26599988, "recipient": "0x5555555555555555555555555555555555555555", "amount_raw": "6000000000"},
+      {"tx_hash": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0006", "log_index": 0, "block_number": 26599990, "recipient": "0x4444444444444444444444444444444444444444", "amount_raw": "12500000000"}
     ]
   },
   "rpc_probes": [
@@ -32,8 +33,8 @@
   "alerts": {
     "watchlist_keywords": ["linux", "openssh", "openssl", "sqlite", "nginx", "bridge"],
     "items": [
-      {"source": "cisa-kev", "vendor": "OpenSSH", "product": "OpenSSH Server", "title": "CVE-2024-6387 regreSSHion remote code execution", "date": "2024-07-02", "ransomware": false},
-      {"source": "cert-mirror", "vendor": "OpenBSD", "product": "OpenSSH", "title": "Active exploitation tracked under cve-2024-6387 on Linux hosts", "date": "2024-07-03", "ransomware": true},
+      {"source": "cisa-kev", "vendor": "Linux", "product": "Kernel", "title": "CVE-2024-1086 Linux Kernel Use-After-Free Vulnerability", "date": "2024-05-30", "ransomware": true},
+      {"source": "cert-mirror", "vendor": "Linux", "product": "Linux Kernel", "title": "Active exploitation tracked under cve-2024-1086 on production hosts", "date": "2024-05-31", "ransomware": false},
       {"source": "public-chain-feed", "vendor": "CrossChainBridge", "product": "BridgeVault", "title": "Unscheduled drain observed in tx 0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc0009", "date": "2026-11-15", "ransomware": false},
       {"source": "community-mirror", "vendor": "CrossChainBridge", "product": "BridgeVault", "title": "Duplicate report referencing 0xCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC0009", "date": "2026-11-15", "ransomware": false},
       {"source": "cisa-kev", "vendor": "Adobe", "product": "ColdFusion", "title": "CVE-2023-26360 improper access control", "date": "2023-03-14", "ransomware": false}
