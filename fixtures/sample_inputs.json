@@ -1,0 +1,42 @@
+{
+  "head_block": 26600000,
+  "receipts": {
+    "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0001": {"status": "0x1", "blockNumber": "0x195e0b0", "logs": [{"address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "topics": ["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef", "0x0000000000000000000000001111111111111111111111111111111111111111", "0x00000000000000000000000088e6a0c2ddd26feeb64f039a2c41296fcb3f5640"], "data": "0x9502f900"}]},
+    "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0002": {"status": "0x1", "blockNumber": "0x195e0b1", "logs": [{"address": "0x6b175474e89094c44da98b954eedeac495271d0f", "topics": ["0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef", "0x0000000000000000000000001111111111111111111111111111111111111111", "0x00000000000000000000000088e6a0c2ddd26feeb64f039a2c41296fcb3f5640"], "data": "0x9502f900"}]},
+    "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0003": {"status": "0x0", "blockNumber": "0x195e0b2", "logs": []}
+  },
+  "claims": [
+    {"claim_id": "CLM-101", "chain": "ethereum", "tx_hash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0001", "expected_asset": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", "expected_to": "0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640", "expected_min_raw": "2500000000", "min_confirmations": 6},
+    {"claim_id": "CLM-102", "chain": "ethereum", "tx_hash": "0xAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA0001", "expected_asset": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", "expected_to": "0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640", "expected_min_raw": "2500000000", "min_confirmations": 6},
+    {"claim_id": "CLM-103", "chain": "ethereum", "tx_hash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0002", "expected_asset": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", "expected_to": "0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640", "expected_min_raw": "2500000000", "min_confirmations": 6},
+    {"claim_id": "CLM-104", "chain": "ethereum", "tx_hash": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0003", "expected_asset": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", "expected_to": "0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640", "expected_min_raw": "2500000000", "min_confirmations": 6}
+  ],
+  "outflows": {
+    "chain": "ethereum", "asset_contract": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", "sender": "0x88e6A0c2dDD26FEEb64F039a2c41296FcB3f5640",
+    "min_floor_raw": "100000000", "spike_multiplier": 5, "new_counterparty_min_raw": "5000000000",
+    "baseline": [
+      {"tx_hash": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0001", "log_index": 0, "block_number": 26599910, "recipient": "0x2222222222222222222222222222222222222222", "amount_raw": "1200000000"},
+      {"tx_hash": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0002", "log_index": 0, "block_number": 26599920, "recipient": "0x2222222222222222222222222222222222222222", "amount_raw": "1500000000"},
+      {"tx_hash": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0003", "log_index": 0, "block_number": 26599930, "recipient": "0x3333333333333333333333333333333333333333", "amount_raw": "1800000000"}
+    ],
+    "candidates": [
+      {"tx_hash": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0004", "log_index": 0, "block_number": 26599985, "recipient": "0x2222222222222222222222222222222222222222", "amount_raw": "1400000000"},
+      {"tx_hash": "0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0005", "log_index": 0, "block_number": 26599990, "recipient": "0x4444444444444444444444444444444444444444", "amount_raw": "12500000000"}
+    ]
+  },
+  "rpc_probes": [
+    {"probe_id": "eth-primary", "chain": "ethereum", "endpoint": "https://ethereum-rpc.publicnode.com", "ok": true, "block_number": 26600000, "observed_transfers": 0},
+    {"probe_id": "eth-lagging", "chain": "ethereum", "endpoint": "https://stale-mirror.example", "ok": true, "block_number": 26599970, "observed_transfers": 0},
+    {"probe_id": "eth-timeout", "chain": "ethereum", "endpoint": "https://timeout-mirror.example", "ok": false, "error": "HTTP 429 Too Many Requests"}
+  ],
+  "alerts": {
+    "watchlist_keywords": ["linux", "openssh", "openssl", "sqlite", "nginx", "bridge"],
+    "items": [
+      {"source": "cisa-kev", "vendor": "OpenSSH", "product": "OpenSSH Server", "title": "CVE-2024-6387 regreSSHion remote code execution", "date": "2024-07-02", "ransomware": false},
+      {"source": "cert-mirror", "vendor": "OpenBSD", "product": "OpenSSH", "title": "Active exploitation tracked under cve-2024-6387 on Linux hosts", "date": "2024-07-03", "ransomware": true},
+      {"source": "public-chain-feed", "vendor": "CrossChainBridge", "product": "BridgeVault", "title": "Unscheduled drain observed in tx 0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc0009", "date": "2026-11-15", "ransomware": false},
+      {"source": "community-mirror", "vendor": "CrossChainBridge", "product": "BridgeVault", "title": "Duplicate report referencing 0xCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC0009", "date": "2026-11-15", "ransomware": false},
+      {"source": "cisa-kev", "vendor": "Adobe", "product": "ColdFusion", "title": "CVE-2023-26360 improper access control", "date": "2023-03-14", "ransomware": false}
+    ]
+  }
+}
