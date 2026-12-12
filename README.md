@@ -36,6 +36,26 @@ python3 onchain_checks.py --live --db /tmp/onchain_checks.sqlite
 sqlite3 /tmp/onchain_checks.sqlite "SELECT claim_id, verdict, reason FROM deposit_claims;"
 ```
 
+Example output (`python3 onchain_checks.py --offline`):
+
+```text
+=== Mode: OFFLINE ===
+[R1] Deposit proof integrity:
+  CLM-101: VERIFIED (block=26599600 matched_raw=2500000000)
+  CLM-102: REJECT_REPLAY (tx_hash already claimed by CLM-101)
+  CLM-103: REJECT_WRONG_ASSET (recipient paid in unexpected asset contract)
+  CLM-104: REJECT_REVERTED_TX (status=0x0)
+[R2] Outflow spike vs SQLite baseline: status=EVALUATED samples=3 median_raw=1500000000
+  block=26599985 tx=0xbbbbbbbbbbbb.. raw=1400000000 ratio=0.93x -> NORMAL_FLOW
+  block=26599988 tx=0xbbbbbbbbbbbb.. raw=6000000000 ratio=4.0x -> ALERT_NEW_COUNTERPARTY
+  block=26599990 tx=0xbbbbbbbbbbbb.. raw=12500000000 ratio=8.33x -> ALERT_OUTFLOW_SPIKE
+[R3] RPC read-state guard:
+  eth-primary: NO_MOVEMENT_VERIFIED (block=26600000 (lag=0), transfers=0)
+  eth-lagging: STALE_RPC (lag=30 blocks > max_lag=3)
+  eth-timeout: UNREAD_ERROR (HTTP 429 Too Many Requests)
+[R4] Public alert dedup & triage: status=EVALUATED ingested=5 unique=3 counts={'ACTION_PRIORITY': 2, 'ARCHIVED_OUT_OF_SCOPE': 1}
+```
+
 ## Scope
 
 Read-only verification utility operating on public JSON-RPC endpoints and public vulnerability feeds, with no key management or transaction signing.
