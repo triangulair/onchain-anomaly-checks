@@ -19,10 +19,23 @@ All four checks persist into a single SQLite schema (`:memory:` by default, or `
 
 | ID | Rule | Deterministic check | Known limits and false positives |
 | :--- | :--- | :--- | :--- |
-| **`R1`** | `deposit_proof_integrity` | Enforces `(chain, lower(tx_hash))` uniqueness across claim IDs in SQLite, requires receipt `status == 0x1` and `min_confirmations`, and sums 3-topic ERC-20 `Transfer` logs (excluding 4-topic ERC-721 events) matching the exact token contract and 32-byte padded recipient address. | Verifies vault receipt without binding `tx.from` ownership to a user identity; deposits routed through aggregator hops or native ETH internal calls do not emit a direct ERC-20 `Transfer` to the vault without trace decoding. |
-| **`R2`** | `outflow_spike_vs_baseline` | Stores raw `uint256` amounts as exact decimal strings in SQLite, computes the exact integer median in Python (`int`) per `(chain, asset_contract, sender)` to avoid SQLite `INT64` overflow and lexicographical text sorting, and flags candidate transfers above `min_floor_raw` that reach `spike_multiplier * median` or pay an unseen recipient above `new_counterparty_min_raw`. | Unlabeled hot-to-cold wallet rebalancing and scheduled contract migrations trigger alerts without an explicit allowlist; free public RPC nodes restrict `eth_getLogs` block ranges. |
-| **`R3`** | `rpc_read_state_guard` | Audits each JSON-RPC probe into four explicit SQLite states (`NO_MOVEMENT_VERIFIED`, `VERIFIED_ACTIVE`, `STALE_RPC` when block lag exceeds `max_lag` against the highest peer block, and `UNREAD_ERROR` on HTTP or JSON-RPC failure). | Two public RPC endpoints backed by the same upstream provider can share identical block lag; transient single-cycle timeouts log `UNREAD_ERROR` by design rather than alerting as fund movement. |
+| **`R1`** | `deposit_proof_integrity` | Restricts claims to supported chains (`ethereum`), isolates per-claim parameter parsing without persisting invalid claims, enforces `(chain, lower(tx_hash))` uniqueness in SQLite, verifies `status == 0x1` and 3-topic ERC-20 `Transfer` logs (excluding 4-topic ERC-721 events) before confirmation holds, treats pending/malformed receipts as `UNREAD_RPC`, and enforces `min_confirmations` plus PoS `finalized` block when available in live mode. | Verifies vault receipt without binding `tx.from` ownership to a user identity; deposits routed through aggregator hops or native ETH internal calls do not emit a direct ERC-20 `Transfer` to the vault without trace decoding. |
+| **`R2`** | `outflow_spike_vs_baseline` | Stores raw `uint256` amounts as exact decimal strings in SQLite with `INSERT OR IGNORE` so prior candidates never overwrite baseline rows, requires `min_baseline_samples` (default `3`, else `INSUFFICIENT_BASELINE`), computes the exact integer median in Python (`int`) per `(chain, asset_contract, sender)`, and flags candidates above `min_floor_raw` that reach `spike_multiplier * median` or pay an unseen recipient above `new_counterparty_min_raw`. | Unlabeled hot-to-cold wallet rebalancing and scheduled contract migrations trigger alerts without an explicit allowlist; free public RPC nodes restrict `eth_getLogs` block ranges; repeated `--live --db` runs keep prior candidates at `is_baseline=0` until promoted so unreviewed transfers cannot poison the baseline. |
+| **`R3`** | `rpc_read_state_guard` | Audits each JSON-RPC probe per chain into five explicit SQLite states (`NO_MOVEMENT_VERIFIED`, `VERIFIED_ACTIVE`, `STALE_RPC` when lag exceeds `max_lag` against the chain reference block, `UNVERIFIED_SINGLE_PEER` when fewer than two distinct fresh endpoints with `lag <= max_lag` exist on a chain, and `UNREAD_ERROR` on HTTP or JSON-RPC failure) while redacting persisted endpoints and error URLs to `scheme://hostname[:port]`. | Two public RPC endpoints backed by the same upstream provider can share identical block lag; transient single-cycle timeouts log `UNREAD_ERROR` by design rather than alerting as fund movement. |
 | **`R4`** | `public_alert_dedup_triage` | Extracts a canonical deduplication key (`CVE-YYYY-NNNN+`, `0x` 64-hex transaction hash, or 16-char SHA-256 `(vendor, product, date)` fingerprint), deduplicates distinct feeds idempotently in SQLite, and promotes in-scope items with multi-source confirmation, ransomware flags, or on-chain tx hashes to `ACTION_PRIORITY`. | Early on-chain exploit reports published before CVE assignment without a shared transaction hash remain separate rows until an analyst links a common identifier. |
+
+## Exit codes
+
+The CLI returns deterministic exit codes (both in text mode and `--json`) with precedence `1 > 3 > 2 > 0`:
+
+| Code | Meaning | Triggered by |
+| :--- | :--- | :--- |
+| **`0`** | Clean | All checks verified with zero alerts, rejections, holds, or blind spots. |
+| **`1`** | Fatal error | Invalid CLI flags, unreadable or malformed fixture, or SQLite failure. |
+| **`2`** | Deterministic finding | Any `REJECT_*`, `HOLD_*`, `ALERT_*`, or `ACTION_PRIORITY` finding with full source visibility. |
+| **`3`** | Blind spot or degraded read | Any `UNREAD_RPC` (R1/R2), `UNREAD_ERROR` (R3), `UNREAD_FEED` (R4), `STALE_RPC`, `UNVERIFIED_SINGLE_PEER`, or `INSUFFICIENT_BASELINE` state. |
+
+Running `--offline` on [**fixtures/sample_inputs.json**](fixtures/sample_inputs.json) exits `3` because the synthetic fixture intentionally includes `UNVERIFIED_SINGLE_PEER`, `STALE_RPC`, and `UNREAD_ERROR` probes alongside R1/R2/R4 alerts. Running `--live` with healthy endpoints exits `2` on the built-in demo claims because `LIVE-CLM-2` intentionally replays `LIVE-CLM-1` and `LIVE-CLM-3` tests `REJECT_WRONG_ASSET`.
 
 ## Reproducible usage
 
@@ -46,14 +59,16 @@ Example output (`python3 onchain_checks.py --offline`):
   CLM-103: REJECT_WRONG_ASSET (recipient paid in unexpected asset contract)
   CLM-104: REJECT_REVERTED_TX (status=0x0)
 [R2] Outflow spike vs SQLite baseline: status=EVALUATED samples=3 median_raw=1500000000
-  block=26599985 tx=0xbbbbbbbbbbbb.. raw=1400000000 ratio=0.93x -> NORMAL_FLOW
-  block=26599988 tx=0xbbbbbbbbbbbb.. raw=6000000000 ratio=4.0x -> ALERT_NEW_COUNTERPARTY
-  block=26599990 tx=0xbbbbbbbbbbbb.. raw=12500000000 ratio=8.33x -> ALERT_OUTFLOW_SPIKE
+  block=26599985 tx=0xbbbbbbbb..0004 raw=1400000000 ratio=0.93x -> NORMAL_FLOW
+  block=26599988 tx=0xbbbbbbbb..0005 raw=6000000000 ratio=4.0x -> ALERT_NEW_COUNTERPARTY
+  block=26599990 tx=0xbbbbbbbb..0006 raw=12500000000 ratio=8.33x -> ALERT_OUTFLOW_SPIKE
 [R3] RPC read-state guard:
-  eth-primary: NO_MOVEMENT_VERIFIED (block=26600000 (lag=0), transfers=0)
+  eth-primary: UNVERIFIED_SINGLE_PEER (block=26600000 (single fresh peer, lag unverified), transfers=0)
   eth-lagging: STALE_RPC (lag=30 blocks > max_lag=3)
   eth-timeout: UNREAD_ERROR (HTTP 429 Too Many Requests)
 [R4] Public alert dedup & triage: status=EVALUATED ingested=5 unique=3 counts={'ACTION_PRIORITY': 2, 'ARCHIVED_OUT_OF_SCOPE': 1}
+  PRIORITY 0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc0009 [tx_hash] sources=community-mirror,public-chain-feed (2026-11-15): Unscheduled drain observed in tx 0xcccccccccccccccccccccccccccccccccccccccccc...
+  PRIORITY CVE-2024-1086 [cve] sources=cert-mirror,cisa-kev (2024-05-30): CVE-2024-1086 Linux Kernel Use-After-Free Vulnerability
 ```
 
 ## Scope
